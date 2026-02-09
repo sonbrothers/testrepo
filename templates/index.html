@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Subdomain Finder</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <main class="container">
+      <h1>Subdomain Finder</h1>
+      <p>Enter a domain to discover known subdomains from public certificate logs and DNS checks.</p>
+
+      <form id="finder-form">
+        <label for="domain">Domain</label>
+        <input id="domain" name="domain" type="text" placeholder="example.com" required />
+        <button type="submit">Find Subdomains</button>
+      </form>
+
+      <div id="status" class="status"></div>
+      <ul id="results" class="results"></ul>
+    </main>
+
+    <script>
+      const form = document.getElementById('finder-form');
+      const status = document.getElementById('status');
+      const results = document.getElementById('results');
+
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const domain = document.getElementById('domain').value.trim();
+
+        status.textContent = 'Searching...';
+        results.innerHTML = '';
+
+        try {
+          const response = await fetch('/api/find-subdomains', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ domain }),
+          });
+
+          const data = await response.json();
+
+          if (!response.ok) {
+            status.textContent = data.error || 'Something went wrong.';
+            return;
+          }
+
+          status.textContent = `Found ${data.count} subdomain(s) for ${data.domain}`;
+
+          if (data.errors?.length) {
+            status.textContent += ` (${data.errors.join(' ')})`;
+          }
+
+          data.subdomains.forEach((subdomain) => {
+            const li = document.createElement('li');
+            li.textContent = subdomain;
+            results.appendChild(li);
+          });
+        } catch (error) {
+          status.textContent = 'Unable to reach the API.';
+        }
+      });
+    </script>
+  </body>
+</html>
